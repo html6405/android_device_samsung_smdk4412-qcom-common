@@ -49,7 +49,7 @@ PRODUCT_PACKAGES += \
     libshim_ril
 
 PRODUCT_PROPERTY_OVERRIDES += \
-    ro.telephony.ril.config=fakeiccid
+    ro.telephony.ril.config=fakeiccid,legacypollstate
 
 # Art
 PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
