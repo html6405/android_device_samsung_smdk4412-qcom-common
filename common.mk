@@ -52,6 +52,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.telephony.ril.config=fakeiccid,legacypollstate
 
+# RIL subscription workaround
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/radioreset/restart_rild.sh:vendor/bin/restart_rild.sh
+
 # Art
 PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
     dalvik.vm.dex2oat-threads=1 \
