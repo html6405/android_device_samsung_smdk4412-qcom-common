@@ -32,6 +32,11 @@ LOCAL_STATIC_LIBRARIES := \
 LOCAL_CFLAGS += -Wall -Wextra -Wno-unused-parameter -Werror
 LOCAL_CFLAGS += -DPB_FIELD_32BIT
 
+ifeq ($(TARGET_DEVICE),n8020)
+# Keep Clang's diagnostic visible for legacy result and assertion variables.
+LOCAL_CFLAGS += -Wno-error=unused-but-set-variable
+endif
+
 ifeq ($(SIM_COUNT), 2)
     LOCAL_CFLAGS += -DANDROID_MULTI_SIM -DDSDA_RILD1
     LOCAL_CFLAGS += -DANDROID_SIM_COUNT_2
@@ -41,7 +46,7 @@ ifneq ($(DISABLE_RILD_OEM_HOOK),)
     LOCAL_CFLAGS += -DOEM_HOOK_DISABLED
 endif
 
-LOCAL_C_INCLUDES += external/nanopb-c
+LOCAL_C_INCLUDES += external/nanopb-c device/samsung/smdk4412-qcom-common/include
 
 LOCAL_MODULE:= libril
 LOCAL_SANITIZE := integer
