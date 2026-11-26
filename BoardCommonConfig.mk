@@ -40,3 +40,6 @@ TARGET_LD_SHIM_LIBS += \
 
 DEXPREOPT_GENERATE_APEX_IMAGE := false
 DEXPREOPT_USE_APEX_IMAGE := false
+
+# QMI policy shared by Qualcomm LTE variants.
+BOARD_VENDOR_SEPOLICY_DIRS += device/samsung/smdk4412-qcom-common/selinux/vendor
