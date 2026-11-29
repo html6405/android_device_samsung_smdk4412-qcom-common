@@ -1,0 +1,2 @@
+/system/etc/gps\.conf    u:object_r:exynos_qcom_legacy_gps_config_file:s0
+/system/etc/sap\.conf    u:object_r:exynos_qcom_legacy_gps_config_file:s0
