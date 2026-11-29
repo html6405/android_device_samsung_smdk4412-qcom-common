@@ -64,6 +64,14 @@ namespace android {
 
 // The N8020 has one radio slot. A vendor state event can arrive before HIDL binds.
 static std::atomic<bool> s_n8020VendorStateSeen{false};
+static std::atomic<bool> s_n8020VendorInitComplete{false};
+#ifdef N8020_WAIT_FOR_VENDOR_INIT
+static constexpr bool kWaitForVendorInit = true;
+#else
+static constexpr bool kWaitForVendorInit = false;
+#endif
+static constexpr char kVendorInitProperty[] = "ril.RildInit";
+static bool s_n8020VendorInitMarkerReset = false;
 #ifdef N8020_DEFER_INITIAL_RIL_STATE
 static constexpr bool kDeferInitialRadioState = true;
 #else
@@ -330,7 +338,8 @@ void onNewCommandConnect(RIL_SOCKET_ID socket_id) {
 
     // The Samsung state callback can construct its power manager too early.
     // Wait for the vendor to publish its first state event before querying it.
-    if (!kDeferInitialRadioState || s_n8020VendorStateSeen.load()) {
+    if (!kDeferInitialRadioState || s_n8020VendorStateSeen.load()
+            || s_n8020VendorInitComplete.load()) {
         if (traceN8020RadioStartup()) {
             RLOGI("N8020 startup: initial state indication slot=%d", socket_id);
         }
@@ -417,6 +426,11 @@ eventLoop(void *param) {
 
 extern "C" void
 RIL_startEventLoop(void) {
+    // The loader calls this before invoking the Samsung RIL_Init entry point.
+    if (kWaitForVendorInit) {
+        s_n8020VendorInitMarkerReset = property_set(kVendorInitProperty, "0") == 0;
+        RLOGI("N8020 startup: vendor init marker reset=%d", s_n8020VendorInitMarkerReset);
+    }
     /* spin up eventLoop thread and wait for it to get started */
     s_started = 0;
     pthread_mutex_lock(&s_startupMutex);
@@ -472,6 +486,24 @@ RIL_register (const RIL_RadioFunctions *callbacks) {
         RLOGE("RIL_register has been called more than once. "
                 "Subsequent call ignored");
         return;
+    }
+
+    // Leave the RIL event thread running while the vendor finishes LazyRilInit.
+    // A previous rild instance's property value is not a readiness signal.
+    if (kWaitForVendorInit && s_n8020VendorInitMarkerReset) {
+        constexpr int64_t kVendorInitTimeoutMs = 8000;
+        const int64_t deadline = elapsedRealtime() + kVendorInitTimeoutMs;
+        do {
+            char value[PROPERTY_VALUE_MAX];
+            property_get(kVendorInitProperty, value, "");
+            if (strcmp(value, "1") == 0) {
+                s_n8020VendorInitComplete.store(true);
+                break;
+            }
+            usleep(50000);
+        } while (elapsedRealtime() < deadline);
+        RLOGI("N8020 startup: publishing HIDL after vendor init complete=%d",
+              s_n8020VendorInitComplete.load());
     }
 
     memcpy(&s_callbacks, callbacks, sizeof (RIL_RadioFunctions));
