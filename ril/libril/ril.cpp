@@ -319,6 +319,9 @@ void onNewCommandConnect(RIL_SOCKET_ID socket_id) {
     RIL_UNSOL_RESPONSE(RIL_UNSOL_RIL_CONNECTED,
                                     &rilVer, sizeof(rilVer), socket_id);
 
+    if (traceN8020RadioStartup()) {
+        RLOGI("N8020 startup: initial state indication slot=%d", socket_id);
+    }
     // implicit radio state changed
     RIL_UNSOL_RESPONSE(RIL_UNSOL_RESPONSE_RADIO_STATE_CHANGED,
                                     NULL, 0, socket_id);
@@ -423,6 +426,14 @@ done:
     pthread_mutex_unlock(&s_startupMutex);
 }
 
+bool traceN8020RadioStartup() {
+#ifdef N8020_RIL_STARTUP_TRACE
+    return true;
+#else
+    return false;
+#endif
+}
+
 // Used for testing purpose only.
 extern "C" void RIL_setcallbacks (const RIL_RadioFunctions *callbacks) {
     memcpy(&s_callbacks, callbacks, sizeof (RIL_RadioFunctions));
@@ -466,6 +477,9 @@ RIL_register (const RIL_RadioFunctions *callbacks) {
                 == s_unsolResponses[i].requestNumber);
     }
 
+    if (traceN8020RadioStartup()) {
+        RLOGI("N8020 startup: registering vendor callbacks version=%d", s_callbacks.version);
+    }
     radio::registerService(&s_callbacks, s_commands);
     RLOGI("RILHIDL called registerService");
 
@@ -609,6 +623,10 @@ RIL_onRequestComplete(RIL_Token t, RIL_Errno e, void *response, size_t responsel
     }
 
     socket_id = pRI->socket_id;
+    if (pRI->pCI->requestNumber == RIL_REQUEST_RADIO_POWER && traceN8020RadioStartup()) {
+        RLOGI("N8020 startup: power complete slot=%d serial=%d error=%d",
+              socket_id, pRI->token, e);
+    }
 #if VDBG
     RLOGD("RequestComplete, %s", rilSocketIdToString(socket_id));
 #endif
