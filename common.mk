@@ -45,16 +45,22 @@ PRODUCT_COPY_FILES += \
 	$(LOCAL_PATH)/qcks/qcks.rc:vendor/etc/init/qcks.rc
 
 # RIL
-PRODUCT_PACKAGES += \
-    libshim_ril \
-    radioreset.rc
+PRODUCT_PACKAGES += libshim_ril
 
+ifeq ($(TARGET_PRODUCT),lineage_n8020)
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.telephony.ril.config=fakeiccid,legacypollstate,pollcardonradioon,recoverradioonrilreconnect
+else
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.telephony.ril.config=fakeiccid,legacypollstate
+endif
 
-# RIL subscription workaround
+# Legacy radio recovery for devices that still depend on it.
+ifneq ($(TARGET_PRODUCT),lineage_n8020)
+PRODUCT_PACKAGES += radioreset.rc
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/radioreset/restart_rild.sh:vendor/bin/restart_rild.sh
+endif
 
 # Art
 PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
