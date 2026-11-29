@@ -18,6 +18,7 @@
 
 #define LOG_TAG "RILC"
 
+#include <atomic>
 #include <hardware_legacy/power.h>
 #include <telephony/ril.h>
 #include <telephony/ril_cdma_sms.h>
@@ -60,6 +61,14 @@ extern "C" void
 initWithMmapSize();
 
 namespace android {
+
+// The N8020 has one radio slot. A vendor state event can arrive before HIDL binds.
+static std::atomic<bool> s_n8020VendorStateSeen{false};
+#ifdef N8020_DEFER_INITIAL_RIL_STATE
+static constexpr bool kDeferInitialRadioState = true;
+#else
+static constexpr bool kDeferInitialRadioState = false;
+#endif
 
 #define PHONE_PROCESS "radio"
 #define BLUETOOTH_PROCESS "bluetooth"
@@ -319,12 +328,16 @@ void onNewCommandConnect(RIL_SOCKET_ID socket_id) {
     RIL_UNSOL_RESPONSE(RIL_UNSOL_RIL_CONNECTED,
                                     &rilVer, sizeof(rilVer), socket_id);
 
-    if (traceN8020RadioStartup()) {
-        RLOGI("N8020 startup: initial state indication slot=%d", socket_id);
+    // The Samsung state callback can construct its power manager too early.
+    // Wait for the vendor to publish its first state event before querying it.
+    if (!kDeferInitialRadioState || s_n8020VendorStateSeen.load()) {
+        if (traceN8020RadioStartup()) {
+            RLOGI("N8020 startup: initial state indication slot=%d", socket_id);
+        }
+        RIL_UNSOL_RESPONSE(RIL_UNSOL_RESPONSE_RADIO_STATE_CHANGED, NULL, 0, socket_id);
+    } else {
+        RLOGI("N8020 startup: deferring initial state query slot=%d", socket_id);
     }
-    // implicit radio state changed
-    RIL_UNSOL_RESPONSE(RIL_UNSOL_RESPONSE_RADIO_STATE_CHANGED,
-                                    NULL, 0, socket_id);
 
     // Send last NITZ time data, in case it was missed
     if (s_lastNITZTimeData != NULL) {
@@ -772,6 +785,11 @@ void RIL_onUnsolicitedResponse(int unsolResponse, const void *data,
     }
 
     remapUnsol(&unsolResponse);
+
+    if (kDeferInitialRadioState && unsolResponse == RIL_UNSOL_RESPONSE_RADIO_STATE_CHANGED
+            && !s_n8020VendorStateSeen.exchange(true) && traceN8020RadioStartup()) {
+        RLOGI("N8020 startup: first vendor state indication slot=%d", soc_id);
+    }
 
     unsolResponseIndex = unsolResponse - RIL_UNSOL_RESPONSE_BASE;
 
