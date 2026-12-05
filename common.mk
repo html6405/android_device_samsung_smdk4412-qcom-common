@@ -47,8 +47,11 @@ PRODUCT_COPY_FILES += \
 	$(LOCAL_PATH)/qcks/qcks.rc:vendor/etc/init/qcks.rc
 endif
 
-# RIL
-PRODUCT_PACKAGES += libshim_ril
+# Dependencies of the Samsung RIL used by the Qualcomm LTE variants.
+PRODUCT_PACKAGES += \
+    libshim_ril \
+    libnetutils.vendor \
+    libsqlite.vendor
 
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.telephony.ril.config=fakeiccid,legacypollstate,pollcardonradioon
