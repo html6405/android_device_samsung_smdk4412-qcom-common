@@ -53,8 +53,13 @@ PRODUCT_PACKAGES += \
     libnetutils.vendor \
     libsqlite.vendor
 
+ifeq ($(TARGET_PRODUCT),lineage_n8020)
+PRODUCT_PROPERTY_OVERRIDES += \
+    ro.telephony.ril.config=fakeiccid,legacypollstate,pollcardonradioon,recoverradioonrilreconnect
+else
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.telephony.ril.config=fakeiccid,legacypollstate,pollcardonradioon
+endif
 
 # Legacy radio recovery for devices that still depend on it.
 ifneq ($(TARGET_PRODUCT),lineage_n8020)

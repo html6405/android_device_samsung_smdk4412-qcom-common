@@ -18,6 +18,8 @@
 
 #define LOG_TAG "RILC"
 
+#include <atomic>
+
 #include <hardware_legacy/power.h>
 #include <telephony/ril.h>
 #include <telephony/ril_cdma_sms.h>
@@ -60,6 +62,13 @@ extern "C" void
 initWithMmapSize();
 
 namespace android {
+
+#ifdef N8020_WAIT_FOR_VENDOR_INIT
+static constexpr char kVendorInitProperty[] = "ril.RildInit";
+static bool s_vendorInitMarkerReset = false;
+static std::atomic<bool> s_vendorInitComplete{false};
+static std::atomic<bool> s_vendorStateSeen{false};
+#endif
 
 #define PHONE_PROCESS "radio"
 #define BLUETOOTH_PROCESS "bluetooth"
@@ -319,9 +328,16 @@ void onNewCommandConnect(RIL_SOCKET_ID socket_id) {
     RIL_UNSOL_RESPONSE(RIL_UNSOL_RIL_CONNECTED,
                                     &rilVer, sizeof(rilVer), socket_id);
 
-    // implicit radio state changed
+#ifdef N8020_WAIT_FOR_VENDOR_INIT
+    // Querying Samsung's state callback before LazyRilInit can create its
+    // modem power manager too early. Wait for a real event on the timeout path.
+    if (s_vendorInitComplete.load() || s_vendorStateSeen.load()) {
+        RIL_UNSOL_RESPONSE(RIL_UNSOL_RESPONSE_RADIO_STATE_CHANGED, NULL, 0, socket_id);
+    }
+#else
     RIL_UNSOL_RESPONSE(RIL_UNSOL_RESPONSE_RADIO_STATE_CHANGED,
                                     NULL, 0, socket_id);
+#endif
 
     // Send last NITZ time data, in case it was missed
     if (s_lastNITZTimeData != NULL) {
@@ -401,6 +417,11 @@ eventLoop(void *param) {
 
 extern "C" void
 RIL_startEventLoop(void) {
+#ifdef N8020_WAIT_FOR_VENDOR_INIT
+    // rild invokes this before the vendor RIL_Init entry point.
+    s_vendorInitMarkerReset = property_set(kVendorInitProperty, "0") == 0;
+    RLOGI("N8020 startup: vendor init marker reset=%d", s_vendorInitMarkerReset);
+#endif
     /* spin up eventLoop thread and wait for it to get started */
     s_started = 0;
     pthread_mutex_lock(&s_startupMutex);
@@ -449,6 +470,24 @@ RIL_register (const RIL_RadioFunctions *callbacks) {
                 "Subsequent call ignored");
         return;
     }
+
+#ifdef N8020_WAIT_FOR_VENDOR_INIT
+    if (s_vendorInitMarkerReset) {
+        constexpr int64_t kVendorInitTimeoutMs = 8000;
+        const int64_t deadline = elapsedRealtime() + kVendorInitTimeoutMs;
+        do {
+            char value[PROPERTY_VALUE_MAX];
+            property_get(kVendorInitProperty, value, "");
+            if (strcmp(value, "1") == 0) {
+                s_vendorInitComplete.store(true);
+                break;
+            }
+            usleep(50000);
+        } while (elapsedRealtime() < deadline);
+    }
+    RLOGI("N8020 startup: publishing HIDL after vendor init complete=%d",
+          s_vendorInitComplete.load());
+#endif
 
     memcpy(&s_callbacks, callbacks, sizeof (RIL_RadioFunctions));
 
@@ -754,6 +793,12 @@ void RIL_onUnsolicitedResponse(int unsolResponse, const void *data,
     }
 
     remapUnsol(&unsolResponse);
+
+#ifdef N8020_WAIT_FOR_VENDOR_INIT
+    if (unsolResponse == RIL_UNSOL_RESPONSE_RADIO_STATE_CHANGED) {
+        s_vendorStateSeen.store(true);
+    }
+#endif
 
     unsolResponseIndex = unsolResponse - RIL_UNSOL_RESPONSE_BASE;
 
