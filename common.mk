@@ -36,8 +36,9 @@ else
 endif
 
 PRODUCT_COPY_FILES += \
-    $(GPS_CONF):/system/etc/gps.conf \
-    $(LOCAL_PATH)/gps/etc/sap.conf:/system/etc/sap.conf
+    $(GPS_CONF):$(TARGET_COPY_OUT_SYSTEM)/etc/gps.conf \
+    $(GPS_CONF):$(TARGET_COPY_OUT_VENDOR)/etc/gps.conf \
+    $(LOCAL_PATH)/gps/etc/sap.conf:$(TARGET_COPY_OUT_VENDOR)/etc/sap.conf
 
 #Prepare script for qcks
 PRODUCT_COPY_FILES += \
