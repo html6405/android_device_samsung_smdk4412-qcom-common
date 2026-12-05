@@ -40,10 +40,12 @@ PRODUCT_COPY_FILES += \
     $(GPS_CONF):$(TARGET_COPY_OUT_VENDOR)/etc/gps.conf \
     $(LOCAL_PATH)/gps/etc/sap.conf:$(TARGET_COPY_OUT_VENDOR)/etc/sap.conf
 
-#Prepare script for qcks
+# N8020 mounts and prepares these paths in fstab and init.
+ifneq ($(TARGET_PRODUCT),lineage_n8020)
 PRODUCT_COPY_FILES += \
 	$(LOCAL_PATH)/qcks/qcks.sh:vendor/bin/qcks.sh \
 	$(LOCAL_PATH)/qcks/qcks.rc:vendor/etc/init/qcks.rc
+endif
 
 # RIL
 PRODUCT_PACKAGES += libshim_ril
