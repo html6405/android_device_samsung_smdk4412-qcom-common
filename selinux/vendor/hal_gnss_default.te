@@ -1,0 +1,3 @@
+# The proprietary libloc_api_v02 still opens /etc/gps.conf.
+type exynos_qcom_legacy_gps_config_file, file_type, system_file_type;
+allow hal_gnss_default exynos_qcom_legacy_gps_config_file:file r_file_perms;
