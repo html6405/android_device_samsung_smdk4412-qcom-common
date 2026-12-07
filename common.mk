@@ -55,13 +55,6 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.telephony.ril.config=fakeiccid,legacypollstate
 endif
 
-# Legacy radio recovery for devices that still depend on it.
-ifneq ($(TARGET_PRODUCT),lineage_n8020)
-PRODUCT_PACKAGES += radioreset.rc
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/radioreset/restart_rild.sh:vendor/bin/restart_rild.sh
-endif
-
 # Art
 PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
     dalvik.vm.dex2oat-threads=1 \
