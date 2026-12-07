@@ -39,10 +39,12 @@ PRODUCT_COPY_FILES += \
     $(GPS_CONF):/system/etc/gps.conf \
     $(LOCAL_PATH)/gps/etc/sap.conf:/system/etc/sap.conf
 
-#Prepare script for qcks
+# The legacy helper hardcodes partition numbers that do not match N5120.
+ifneq ($(TARGET_PRODUCT),lineage_n5120)
 PRODUCT_COPY_FILES += \
 	$(LOCAL_PATH)/qcks/qcks.sh:vendor/bin/qcks.sh \
 	$(LOCAL_PATH)/qcks/qcks.rc:vendor/etc/init/qcks.rc
+endif
 
 # First-stage EFS checks run before the runtime APEX linker is available.
 PRODUCT_PACKAGES += e2fsck_early_system
