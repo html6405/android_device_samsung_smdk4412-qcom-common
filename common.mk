@@ -47,13 +47,9 @@ PRODUCT_COPY_FILES += \
 # RIL
 PRODUCT_PACKAGES += libshim_ril
 
-ifeq ($(TARGET_PRODUCT),lineage_n8020)
+# The legacy HIDL stack rechecks SIM state and restores requested radio power.
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.telephony.ril.config=fakeiccid,legacypollstate,pollcardonradioon,recoverradioonrilreconnect
-else
-PRODUCT_PROPERTY_OVERRIDES += \
-    ro.telephony.ril.config=fakeiccid,legacypollstate
-endif
 
 # Art
 PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
