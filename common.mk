@@ -44,6 +44,9 @@ PRODUCT_COPY_FILES += \
 	$(LOCAL_PATH)/qcks/qcks.sh:vendor/bin/qcks.sh \
 	$(LOCAL_PATH)/qcks/qcks.rc:vendor/etc/init/qcks.rc
 
+# First-stage EFS checks run before the runtime APEX linker is available.
+PRODUCT_PACKAGES += e2fsck_early_system
+
 # RIL
 PRODUCT_PACKAGES += libshim_ril
 
