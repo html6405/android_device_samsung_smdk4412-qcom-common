@@ -85,7 +85,7 @@ typedef struct CommandInfo {
             RIL_Errno e, void *response, size_t responselen);
 } CommandInfo;
 
-bool traceN8020RadioStartup();
+bool traceExynosQcomRadioStartup();
 
 RequestInfo * addRequestToList(int serial, int slotId, int request);
 

@@ -691,13 +691,13 @@ bool dispatchInts(int serial, int slotId, int request, int countInts, ...) {
     va_end(ap);
 
     const bool tracePower = request == RIL_REQUEST_RADIO_POWER && countInts > 0
-            && android::traceN8020RadioStartup();
+            && android::traceExynosQcomRadioStartup();
     if (tracePower) {
-        RLOGI("N8020 startup: power dispatch slot=%d serial=%d on=%d", slotId, serial, pInts[0]);
+        RLOGI("Exynos QCOM RIL startup: power dispatch slot=%d serial=%d on=%d", slotId, serial, pInts[0]);
     }
     CALL_ONREQUEST(request, pInts, countInts * sizeof(int), pRI, slotId);
     if (tracePower) {
-        RLOGI("N8020 startup: power dispatch returned slot=%d serial=%d", slotId, serial);
+        RLOGI("Exynos QCOM RIL startup: power dispatch returned slot=%d serial=%d", slotId, serial);
     }
 
     if (pInts != NULL) {
@@ -846,8 +846,8 @@ Return<void> RadioImpl::setResponseFunctions(
     ret = pthread_rwlock_unlock(radioServiceRwlockPtr);
     assert(ret == 0);
 
-    if (android::traceN8020RadioStartup()) {
-        RLOGI("N8020 startup: HIDL callbacks installed slot=%d", mSlotId);
+    if (android::traceExynosQcomRadioStartup()) {
+        RLOGI("Exynos QCOM RIL startup: HIDL callbacks installed slot=%d", mSlotId);
     }
     // client is connected. Send initial indications.
     android::onNewCommandConnect((RIL_SOCKET_ID) mSlotId);
@@ -6914,8 +6914,8 @@ int radio::radioStateChangedInd(int slotId,
         RadioState radioState =
                 (RadioState) CALL_ONSTATEREQUEST(slotId);
         RLOGD("radioStateChangedInd: radioState %d", radioState);
-        if (android::traceN8020RadioStartup()) {
-            RLOGI("N8020 startup: vendor state slot=%d state=%d payload_bytes=%zu",
+        if (android::traceExynosQcomRadioStartup()) {
+            RLOGI("Exynos QCOM RIL startup: vendor state slot=%d state=%d payload_bytes=%zu",
                   slotId, static_cast<int>(radioState), responseLen);
         }
         Return<void> retStatus = radioService[slotId]->mRadioIndication->radioStateChanged(

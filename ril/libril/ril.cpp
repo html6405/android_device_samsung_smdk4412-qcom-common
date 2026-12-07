@@ -62,17 +62,17 @@ initWithMmapSize();
 
 namespace android {
 
-// The N8020 has one radio slot. A vendor state event can arrive before HIDL binds.
-static std::atomic<bool> s_n8020VendorStateSeen{false};
-static std::atomic<bool> s_n8020VendorInitComplete{false};
-#ifdef N8020_WAIT_FOR_VENDOR_INIT
+// These Samsung RIL products expose one slot. The first state event can precede HIDL.
+static std::atomic<bool> s_vendorStateSeen{false};
+static std::atomic<bool> s_vendorInitComplete{false};
+#ifdef EXYNOS_QCOM_WAIT_FOR_VENDOR_INIT
 static constexpr bool kWaitForVendorInit = true;
 #else
 static constexpr bool kWaitForVendorInit = false;
 #endif
 static constexpr char kVendorInitProperty[] = "ril.RildInit";
-static bool s_n8020VendorInitMarkerReset = false;
-#ifdef N8020_DEFER_INITIAL_RIL_STATE
+static bool s_vendorInitMarkerReset = false;
+#ifdef EXYNOS_QCOM_DEFER_INITIAL_RIL_STATE
 static constexpr bool kDeferInitialRadioState = true;
 #else
 static constexpr bool kDeferInitialRadioState = false;
@@ -338,14 +338,14 @@ void onNewCommandConnect(RIL_SOCKET_ID socket_id) {
 
     // The Samsung state callback can construct its power manager too early.
     // Wait for the vendor to publish its first state event before querying it.
-    if (!kDeferInitialRadioState || s_n8020VendorStateSeen.load()
-            || s_n8020VendorInitComplete.load()) {
-        if (traceN8020RadioStartup()) {
-            RLOGI("N8020 startup: initial state indication slot=%d", socket_id);
+    if (!kDeferInitialRadioState || s_vendorStateSeen.load()
+            || s_vendorInitComplete.load()) {
+        if (traceExynosQcomRadioStartup()) {
+            RLOGI("Exynos QCOM RIL startup: initial state indication slot=%d", socket_id);
         }
         RIL_UNSOL_RESPONSE(RIL_UNSOL_RESPONSE_RADIO_STATE_CHANGED, NULL, 0, socket_id);
     } else {
-        RLOGI("N8020 startup: deferring initial state query slot=%d", socket_id);
+        RLOGI("Exynos QCOM RIL startup: deferring initial state query slot=%d", socket_id);
     }
 
     // Send last NITZ time data, in case it was missed
@@ -428,8 +428,8 @@ extern "C" void
 RIL_startEventLoop(void) {
     // The loader calls this before invoking the Samsung RIL_Init entry point.
     if (kWaitForVendorInit) {
-        s_n8020VendorInitMarkerReset = property_set(kVendorInitProperty, "0") == 0;
-        RLOGI("N8020 startup: vendor init marker reset=%d", s_n8020VendorInitMarkerReset);
+        s_vendorInitMarkerReset = property_set(kVendorInitProperty, "0") == 0;
+        RLOGI("Exynos QCOM RIL startup: vendor init marker reset=%d", s_vendorInitMarkerReset);
     }
     /* spin up eventLoop thread and wait for it to get started */
     s_started = 0;
@@ -453,8 +453,8 @@ done:
     pthread_mutex_unlock(&s_startupMutex);
 }
 
-bool traceN8020RadioStartup() {
-#ifdef N8020_RIL_STARTUP_TRACE
+bool traceExynosQcomRadioStartup() {
+#ifdef EXYNOS_QCOM_RIL_STARTUP_TRACE
     return true;
 #else
     return false;
@@ -490,20 +490,20 @@ RIL_register (const RIL_RadioFunctions *callbacks) {
 
     // Leave the RIL event thread running while the vendor finishes LazyRilInit.
     // A previous rild instance's property value is not a readiness signal.
-    if (kWaitForVendorInit && s_n8020VendorInitMarkerReset) {
+    if (kWaitForVendorInit && s_vendorInitMarkerReset) {
         constexpr int64_t kVendorInitTimeoutMs = 8000;
         const int64_t deadline = elapsedRealtime() + kVendorInitTimeoutMs;
         do {
             char value[PROPERTY_VALUE_MAX];
             property_get(kVendorInitProperty, value, "");
             if (strcmp(value, "1") == 0) {
-                s_n8020VendorInitComplete.store(true);
+                s_vendorInitComplete.store(true);
                 break;
             }
             usleep(50000);
         } while (elapsedRealtime() < deadline);
-        RLOGI("N8020 startup: publishing HIDL after vendor init complete=%d",
-              s_n8020VendorInitComplete.load());
+        RLOGI("Exynos QCOM RIL startup: publishing HIDL after vendor init complete=%d",
+              s_vendorInitComplete.load());
     }
 
     memcpy(&s_callbacks, callbacks, sizeof (RIL_RadioFunctions));
@@ -522,8 +522,8 @@ RIL_register (const RIL_RadioFunctions *callbacks) {
                 == s_unsolResponses[i].requestNumber);
     }
 
-    if (traceN8020RadioStartup()) {
-        RLOGI("N8020 startup: registering vendor callbacks version=%d", s_callbacks.version);
+    if (traceExynosQcomRadioStartup()) {
+        RLOGI("Exynos QCOM RIL startup: registering vendor callbacks version=%d", s_callbacks.version);
     }
     radio::registerService(&s_callbacks, s_commands);
     RLOGI("RILHIDL called registerService");
@@ -668,8 +668,8 @@ RIL_onRequestComplete(RIL_Token t, RIL_Errno e, void *response, size_t responsel
     }
 
     socket_id = pRI->socket_id;
-    if (pRI->pCI->requestNumber == RIL_REQUEST_RADIO_POWER && traceN8020RadioStartup()) {
-        RLOGI("N8020 startup: power complete slot=%d serial=%d error=%d",
+    if (pRI->pCI->requestNumber == RIL_REQUEST_RADIO_POWER && traceExynosQcomRadioStartup()) {
+        RLOGI("Exynos QCOM RIL startup: power complete slot=%d serial=%d error=%d",
               socket_id, pRI->token, e);
     }
 #if VDBG
@@ -818,9 +818,10 @@ void RIL_onUnsolicitedResponse(int unsolResponse, const void *data,
 
     remapUnsol(&unsolResponse);
 
-    if (kDeferInitialRadioState && unsolResponse == RIL_UNSOL_RESPONSE_RADIO_STATE_CHANGED
-            && !s_n8020VendorStateSeen.exchange(true) && traceN8020RadioStartup()) {
-        RLOGI("N8020 startup: first vendor state indication slot=%d", soc_id);
+    if ((kDeferInitialRadioState || traceExynosQcomRadioStartup())
+            && unsolResponse == RIL_UNSOL_RESPONSE_RADIO_STATE_CHANGED
+            && !s_vendorStateSeen.exchange(true) && traceExynosQcomRadioStartup()) {
+        RLOGI("Exynos QCOM RIL startup: first vendor state indication slot=%d", soc_id);
     }
 
     unsolResponseIndex = unsolResponse - RIL_UNSOL_RESPONSE_BASE;
