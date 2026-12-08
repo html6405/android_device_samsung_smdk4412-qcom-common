@@ -32,6 +32,12 @@ LOCAL_STATIC_LIBRARIES := \
 LOCAL_CFLAGS += -Wall -Wextra -Wno-unused-parameter -Werror
 LOCAL_CFLAGS += -DPB_FIELD_32BIT
 
+# Preserve the IMS APN class across the seven-string legacy setup request.
+# Other Exynos4 LTE products require independent multi-context validation.
+ifeq ($(TARGET_PRODUCT),lineage_i9305)
+    LOCAL_CFLAGS += -DEXYNOS_QCOM_LEGACY_IMS_PROFILE
+endif
+
 ifneq ($(filter lineage_n8020 lineage_n5120 lineage_t0lte lineage_i9305,$(TARGET_PRODUCT)),)
     LOCAL_CFLAGS += -DEXYNOS_QCOM_RIL_STARTUP_TRACE
 endif

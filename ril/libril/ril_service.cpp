@@ -1141,9 +1141,20 @@ Return<void> RadioImpl::setupDataCall(int32_t serial, RadioTechnology radioTechn
     if (s_vendorFunctions->version >= 4 && s_vendorFunctions->version <= 14) {
         const hidl_string &protocol =
                 (isRoaming ? dataProfileInfo.roamingProtocol : dataProfileInfo.protocol);
+        int32_t legacyProfileId = static_cast<int32_t>(dataProfileInfo.profileId);
+#ifdef EXYNOS_QCOM_LEGACY_IMS_PROFILE
+        // The legacy request has no APN-type bitmap. Android's generated IMS
+        // profile otherwise arrives as DEFAULT and aliases the attach context.
+        if (legacyProfileId == RIL_DATA_PROFILE_DEFAULT
+                && dataProfileInfo.supportedApnTypesBitmap
+                        == static_cast<decltype(dataProfileInfo.supportedApnTypesBitmap)>(
+                                RIL_APN_TYPE_IMS)) {
+            legacyProfileId = RIL_DATA_PROFILE_IMS;
+        }
+#endif
         dispatchStrings(serial, mSlotId, RIL_REQUEST_SETUP_DATA_CALL, true, 7,
             std::to_string((int) radioTechnology + 2).c_str(),
-            std::to_string((int) dataProfileInfo.profileId).c_str(),
+            std::to_string(legacyProfileId).c_str(),
             dataProfileInfo.apn.c_str(),
             dataProfileInfo.user.c_str(),
             dataProfileInfo.password.c_str(),
