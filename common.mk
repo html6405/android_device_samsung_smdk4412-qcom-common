@@ -63,3 +63,9 @@ PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
 
 # Vendor properties
 -include $(LOCAL_PATH)/vendor_prop.mk
+
+# Shared observer consumers; remaining LTE products opt in separately after
+# their APN staging, init overrides and policy directories are reviewed.
+ifneq ($(filter lineage_i9305,$(TARGET_PRODUCT)),)
+PRODUCT_PACKAGES += exynos4-rild-gate exynos4-modem-observer
+endif
