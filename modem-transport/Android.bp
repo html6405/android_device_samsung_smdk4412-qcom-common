@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: Apache-2.0
+cc_defaults {
+    name: "exynos4_modem_gate_defaults",
+    srcs: ["main.c"],
+    shared_libs: ["liblog", "libcutils"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
+
+// Explicitly selected LTE products share the verified runtime transport.
+cc_binary {
+    name: "exynos4-rild-gate",
+    vendor: true,
+    defaults: ["exynos4_modem_gate_defaults"],
+    relative_install_path: "hw",
+    cflags: ["-DEXYNOS4_RILD_LAUNCHER", "-DEXYNOS4_MODEM_PROFILE_SHARED_LTE"],
+}
+
+cc_binary {
+    name: "exynos4-modem-observer",
+    system_ext_specific: true,
+    defaults: ["exynos4_modem_gate_defaults"],
+    cflags: ["-DEXYNOS4_MODEM_PROFILE_SHARED_LTE"],
+    init_rc: ["exynos4-modem-transport.rc"],
+}

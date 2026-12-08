@@ -1,0 +1,15 @@
+type exynos4_modem_observer, domain, coredomain;
+type exynos4_modem_observer_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(exynos4_modem_observer)
+
+set_prop(exynos4_modem_observer, exynos4_modem_ready_prop)
+get_prop(init, exynos4_modem_ready_prop)
+set_prop(init, exynos4_modem_apn_staged_prop)
+
+allow exynos4_modem_observer { sysfs sysfs_net }:dir { getattr search };
+allow exynos4_modem_observer sysfs:lnk_file { getattr read };
+allow exynos4_modem_observer sysfs:file { getattr open read };
+allow exynos4_modem_observer socket_device:dir search;
+allow exynos4_modem_observer socket_device:sock_file getattr;
+# Passive AF_UNIX listener verification; do not connect to vendor QMUX.
+allow exynos4_modem_observer self:netlink_tcpdiag_socket { create bind read write nlmsg_read };

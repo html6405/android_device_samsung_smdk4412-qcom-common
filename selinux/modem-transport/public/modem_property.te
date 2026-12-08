@@ -1,0 +1,2 @@
+system_restricted_prop(exynos4_modem_ready_prop)
+system_restricted_prop(exynos4_modem_apn_staged_prop)
