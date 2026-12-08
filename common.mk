@@ -39,8 +39,8 @@ PRODUCT_COPY_FILES += \
     $(GPS_CONF):/system/etc/gps.conf \
     $(LOCAL_PATH)/gps/etc/sap.conf:/system/etc/sap.conf
 
-# The legacy helper hardcodes partition numbers that do not match N5120.
-ifneq ($(TARGET_PRODUCT),lineage_n5120)
+# N5120 and I9305 prepare their modem paths in fstab and init.
+ifeq ($(filter lineage_n5120 lineage_i9305,$(TARGET_PRODUCT)),)
 PRODUCT_COPY_FILES += \
 	$(LOCAL_PATH)/qcks/qcks.sh:vendor/bin/qcks.sh \
 	$(LOCAL_PATH)/qcks/qcks.rc:vendor/etc/init/qcks.rc
