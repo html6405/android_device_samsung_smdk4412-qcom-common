@@ -52,8 +52,8 @@ PRODUCT_PACKAGES += e2fsck_early_system
 # RIL
 PRODUCT_PACKAGES += libshim_ril
 
-# The legacy HIDL stack rechecks SIM state and restores requested radio power.
-PRODUCT_PROPERTY_OVERRIDES += \
+# Telephony reads this platform property from the system partition.
+PRODUCT_SYSTEM_PROPERTIES += \
     ro.telephony.ril.config=fakeiccid,legacypollstate,pollcardonradioon,recoverradioonrilreconnect
 
 # Art
