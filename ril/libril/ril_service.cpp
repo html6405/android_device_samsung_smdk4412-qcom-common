@@ -40,6 +40,12 @@ extern "C" {
 #include <cutils/atomic.h>
 }
 
+
+#ifdef EXYNOS_QCOM_LEGACY_IMS_PROFILE
+#include "legacy_ims_pcscf.h"
+#include <sys/system_properties.h>
+#endif
+
 #define INVALID_HEX_CHAR 16
 
 using namespace android::hardware::radio;
@@ -56,6 +62,40 @@ using android::CommandInfo;
 using android::RequestInfo;
 using android::requestToString;
 using android::sp;
+
+#ifdef EXYNOS_QCOM_LEGACY_IMS_PROFILE
+static legacy_ims_pcscf::State sLegacyImsPcscf;
+static legacy_ims_pcscf::Properties readLegacyImsProperties(int cid) {
+    legacy_ims_pcscf::Properties result;
+    for (size_t i=0;i<result.size();++i) {
+        std::string name="ril.pcscfv"+std::string(i<3 ? "4" : "6")+".gsm"
+                +std::to_string(cid-1)+"."+std::to_string(i%3);
+        const prop_info* pi=__system_property_find(name.c_str());
+        if (pi) __system_property_read_callback(pi,
+            [](void* cookie,const char*,const char* value,uint32_t serial) {
+                auto* out=static_cast<legacy_ims_pcscf::Property*>(cookie);
+                out->present=true;out->serial=serial;out->value=value;
+            },&result[i]);
+    }
+    return result;
+}
+static legacy_ims_pcscf::Call legacyImsCall(const SetupDataCallResult& c) {
+    return {c.cid,c.active,static_cast<int>(c.status),c.ifname.c_str(),
+            c.type.c_str(),c.addresses.c_str()};
+}
+static void enrichLegacyImsList(int slot,size_t responseLen,
+                               hidl_vec<SetupDataCallResult>& list) {
+    // Match the existing converter's ABI selection, never reinterpret v9/v11 as v6.
+    if (responseLen && (responseLen%sizeof(RIL_Data_Call_Response_v11)==0
+            || responseLen%sizeof(RIL_Data_Call_Response_v9)==0)) {
+        sLegacyImsPcscf.invalidate(slot);return;
+    }
+    std::vector<legacy_ims_pcscf::Call> calls;
+    for (const auto& c:list) calls.push_back(legacyImsCall(c));
+    auto addresses=sLegacyImsPcscf.list(slot,calls);
+    for (size_t i=0;i<list.size();++i) list[i].pcscf=addresses[i];
+}
+#endif
 
 #define BOOL_TO_INT(x) (x ? 1 : 0)
 #define ATOI_NULL_HANDLED(x) (x ? atoi(x) : -1)
@@ -826,6 +866,10 @@ void RadioImpl::checkReturnStatus(Return<void>& ret) {
 Return<void> RadioImpl::setResponseFunctions(
         const ::android::sp<IRadioResponse>& radioResponseParam,
         const ::android::sp<IRadioIndication>& radioIndicationParam) {
+#ifdef EXYNOS_QCOM_LEGACY_IMS_PROFILE
+    sLegacyImsPcscf.invalidate(mSlotId);
+#endif
+
     RLOGD("setResponseFunctions");
 
     pthread_rwlock_t *radioServiceRwlockPtr = radio::getRadioServiceRwlock(mSlotId);
@@ -1152,6 +1196,13 @@ Return<void> RadioImpl::setupDataCall(int32_t serial, RadioTechnology radioTechn
             legacyProfileId = RIL_DATA_PROFILE_IMS;
         }
 #endif
+#ifdef EXYNOS_QCOM_LEGACY_IMS_PROFILE
+        sLegacyImsPcscf.begin(mSlotId,serial,
+                legacyProfileId==RIL_DATA_PROFILE_IMS
+                && dataProfileInfo.supportedApnTypesBitmap
+                    ==static_cast<decltype(dataProfileInfo.supportedApnTypesBitmap)>(RIL_APN_TYPE_IMS),
+                readLegacyImsProperties);
+#endif
         dispatchStrings(serial, mSlotId, RIL_REQUEST_SETUP_DATA_CALL, true, 7,
             std::to_string((int) radioTechnology + 2).c_str(),
             std::to_string(legacyProfileId).c_str(),
@@ -1328,6 +1379,9 @@ Return<void> RadioImpl::deactivateDataCall(int32_t serial,
                                            int32_t cid, bool reasonRadioShutDown) {
 #if VDBG
     RLOGD("deactivateDataCall: serial %d", serial);
+#endif
+#ifdef EXYNOS_QCOM_LEGACY_IMS_PROFILE
+    sLegacyImsPcscf.invalidate(mSlotId);
 #endif
     dispatchStrings(serial, mSlotId, RIL_REQUEST_DEACTIVATE_DATA_CALL, false,
             2, (std::to_string(cid)).c_str(), reasonRadioShutDown ? "1" : "0");
@@ -4186,6 +4240,14 @@ int radio::setupDataCallResponse(int slotId,
             convertRilDataCallToHal((RIL_Data_Call_Response_v6 *) response, result);
         }
 
+#ifdef EXYNOS_QCOM_LEGACY_IMS_PROFILE
+        const bool legacyV6=response && responseLen==sizeof(RIL_Data_Call_Response_v6)
+                && responseLen%sizeof(RIL_Data_Call_Response_v9)!=0
+                && responseLen%sizeof(RIL_Data_Call_Response_v11)!=0;
+        auto pcscf = sLegacyImsPcscf.complete(slotId,serial,
+                legacyV6 && e==RIL_E_SUCCESS,legacyImsCall(result),readLegacyImsProperties);
+        if (legacyV6) result.pcscf=pcscf;
+#endif
         Return<void> retStatus = radioService[slotId]->mRadioResponse->setupDataCallResponse(
                 responseInfo, result);
         radioService[slotId]->checkReturnStatus(retStatus);
@@ -4871,6 +4933,10 @@ int radio::getDataCallListResponse(int slotId,
             if (e == RIL_E_SUCCESS) responseInfo.error = RadioError::INVALID_RESPONSE;
         } else {
             convertRilDataCallListToHal(response, responseLen, ret);
+#ifdef EXYNOS_QCOM_LEGACY_IMS_PROFILE
+            if (e==RIL_E_SUCCESS) enrichLegacyImsList(slotId,responseLen,ret);
+            else sLegacyImsPcscf.invalidate(slotId);
+#endif
         }
 
         Return<void> retStatus = radioService[slotId]->mRadioResponse->getDataCallListResponse(
@@ -6921,6 +6987,10 @@ RadioIndicationType convertIntToRadioIndicationType(int indicationType) {
 int radio::radioStateChangedInd(int slotId,
                                  int indicationType, int token, RIL_Errno e, void *response,
                                  size_t responseLen) {
+#ifdef EXYNOS_QCOM_LEGACY_IMS_PROFILE
+    sLegacyImsPcscf.invalidate(slotId);
+#endif
+
     if (radioService[slotId] != NULL && radioService[slotId]->mRadioIndication != NULL) {
         RadioState radioState =
                 (RadioState) CALL_ONSTATEREQUEST(slotId);
@@ -7517,6 +7587,9 @@ int radio::dataCallListChangedInd(int slotId,
         }
         hidl_vec<SetupDataCallResult> dcList;
         convertRilDataCallListToHal(response, responseLen, dcList);
+#ifdef EXYNOS_QCOM_LEGACY_IMS_PROFILE
+        enrichLegacyImsList(slotId,responseLen,dcList);
+#endif
 #if VDBG
         RLOGD("dataCallListChangedInd");
 #endif
