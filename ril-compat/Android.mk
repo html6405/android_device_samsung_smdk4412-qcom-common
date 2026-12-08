@@ -1,4 +1,4 @@
-ifneq ($(filter lineage_n5120 lineage_n8020,$(TARGET_PRODUCT)),)
+ifneq ($(filter lineage_n5120 lineage_n8020 lineage_i9305,$(TARGET_PRODUCT)),)
 # Copyright (C) 2026 The LineageOS Project
 # SPDX-License-Identifier: Apache-2.0
 
