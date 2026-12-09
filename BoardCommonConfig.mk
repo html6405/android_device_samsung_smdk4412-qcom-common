@@ -23,6 +23,14 @@ TARGET_NO_RPC := true
 
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += device/samsung/smdk4412-qcom-common/selinux/telephony-config/private
 
+# Match the products importing the shared QCKS init fragments.
+ifneq ($(filter lineage_i9305 lineage_n5120 lineage_n8020 lineage_t0lte,$(TARGET_PRODUCT)),)
+BOARD_VENDOR_SEPOLICY_DIRS += device/samsung/smdk4412-qcom-common/selinux/qcks-services/vendor
+endif
+ifneq ($(filter lineage_i9305 lineage_n5120 lineage_n8020,$(TARGET_PRODUCT)),)
+BOARD_VENDOR_SEPOLICY_DIRS += device/samsung/smdk4412-qcom-common/selinux/qcks-staging/vendor
+endif
+
 # Radio
 BOARD_GLOBAL_CFLAGS += -DDISABLE_ASHMEM_TRACKING
 

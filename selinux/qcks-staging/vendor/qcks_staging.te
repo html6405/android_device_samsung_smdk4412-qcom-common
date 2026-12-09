@@ -1,0 +1,9 @@
+# QCKS resolves named modem partitions and writes Sahara dumps to staging.
+allow kickstart radio_device:dir search;
+allow kickstart radio_device:lnk_file { getattr read };
+allow kickstart block_device:lnk_file { getattr read };
+allow kickstart tombstones_device_file:dir search;
+
+type exynos4_qcks_staging_file, file_type, data_file_type;
+allow kickstart exynos4_qcks_staging_file:dir rw_dir_perms;
+allow kickstart exynos4_qcks_staging_file:file create_file_perms;

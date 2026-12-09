@@ -1,0 +1,7 @@
+# Prepare the mounted staging directory before the boot event starts the core services.
+on post-fs-data
+    restorecon /tombstones
+    mkdir /tombstones/qcks 0770 system radio
+    mkdir /tombstones/qcks/modem-dump 0770 system radio
+    # A changed file_contexts mapping invalidates the stored subtree digest.
+    restorecon_recursive /tombstones/qcks

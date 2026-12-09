@@ -1,0 +1,2 @@
+/vendor/bin/qcks    u:object_r:kickstart_exec:s0
+/vendor/bin/qmuxd   u:object_r:qmuxd_exec:s0
