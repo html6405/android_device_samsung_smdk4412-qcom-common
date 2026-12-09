@@ -1,0 +1,9 @@
+# Bind only the legacy paths used by Samsung's Qualcomm RIL.
+on property:sys.boot_completed=1
+    mkdir /data/vendor/exynos4-apn 0750 radio radio
+    mkdir /data/vendor/exynos4-apn/databases 0750 radio radio
+    mkdir /data/vendor/exynos4-apn/shared_prefs 0750 radio radio
+    mount none /data/user_de/0/com.android.providers.telephony/databases /data/vendor/exynos4-apn/databases bind wait
+    mount none /data/user_de/0/com.android.providers.telephony/shared_prefs /data/vendor/exynos4-apn/shared_prefs bind wait
+    # The launcher validates both binds before executing RIL.
+    setprop sys.exynos4.modem.apn_staged true

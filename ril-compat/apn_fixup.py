@@ -12,7 +12,7 @@ if not re.fullmatch(r"[a-z0-9]+", device):
     raise SystemExit(f"Invalid Exynos Qualcomm product name: {device!r}")
 data = blob.read_bytes()
 legacy = b"/data/data/com.android.providers.telephony/"
-mounted = f"/data/vendor/{device}-apn/".encode("ascii")
+mounted = b"/data/vendor/exynos4-apn/"
 
 for suffix in (
     b"databases/telephony.db",
