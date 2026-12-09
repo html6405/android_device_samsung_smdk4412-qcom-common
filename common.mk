@@ -45,12 +45,12 @@ PRODUCT_COPY_FILES += $(LOCAL_PATH)/qcks/exynos4-qcks-services.rc:$(TARGET_COPY_
 endif
 
 # Devices with a labeled staging directory import the system_ext fragment.
-ifneq ($(filter lineage_i9305 lineage_n5120 lineage_n8020,$(TARGET_PRODUCT)),)
+ifneq ($(filter lineage_i9305 lineage_n5120 lineage_n8020 lineage_t0lte,$(TARGET_PRODUCT)),)
 PRODUCT_COPY_FILES += $(LOCAL_PATH)/qcks/exynos4-qcks-staging.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/hw/exynos4-qcks-staging.rc
 endif
 
-# N5120 and I9305 prepare their modem paths in fstab and init.
-ifeq ($(filter lineage_n5120 lineage_i9305,$(TARGET_PRODUCT)),)
+# Products using named mounts do not need the legacy helper.
+ifeq ($(filter lineage_n5120 lineage_i9305 lineage_t0lte,$(TARGET_PRODUCT)),)
 PRODUCT_COPY_FILES += \
 	$(LOCAL_PATH)/qcks/qcks.sh:vendor/bin/qcks.sh \
 	$(LOCAL_PATH)/qcks/qcks.rc:vendor/etc/init/qcks.rc
