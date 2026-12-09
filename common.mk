@@ -74,8 +74,8 @@ PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
 # Vendor properties
 -include $(LOCAL_PATH)/vendor_prop.mk
 
-# Shared observer consumers; remaining LTE products opt in separately after
-# their APN staging, init overrides and policy directories are reviewed.
-ifneq ($(filter lineage_i9305,$(TARGET_PRODUCT)),)
+# LTE modem transport and APN readiness use one service on all four products.
+ifneq ($(filter lineage_i9305 lineage_n5120 lineage_n8020 lineage_t0lte,$(TARGET_PRODUCT)),)
 PRODUCT_PACKAGES += exynos4-rild-gate exynos4-modem-observer
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/ril-compat/exynos4-apn-staging.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/exynos4-apn-staging.rc
 endif

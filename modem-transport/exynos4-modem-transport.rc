@@ -1,4 +1,4 @@
-# The product prepares its own APN bind paths before publishing apn_staged.
+# The shared APN staging action queues the bind preparation after boot.
 on post-fs-data
     setprop sys.exynos4.modem.apn_staged false
 

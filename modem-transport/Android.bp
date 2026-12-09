@@ -12,6 +12,7 @@ cc_binary {
     vendor: true,
     defaults: ["exynos4_modem_gate_defaults"],
     relative_install_path: "hw",
+    init_rc: ["zz-exynos4-rild-gate.rc"],
     cflags: ["-DEXYNOS4_RILD_LAUNCHER", "-DEXYNOS4_MODEM_PROFILE_SHARED_LTE"],
 }
 

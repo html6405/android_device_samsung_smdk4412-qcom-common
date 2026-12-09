@@ -31,6 +31,13 @@ ifneq ($(filter lineage_i9305 lineage_n5120 lineage_n8020 lineage_t0lte,$(TARGET
 BOARD_VENDOR_SEPOLICY_DIRS += device/samsung/smdk4412-qcom-common/selinux/qcks-staging/vendor
 endif
 
+# Common system properties, observer, and vendor launcher policy.
+ifneq ($(filter lineage_i9305 lineage_n5120 lineage_n8020 lineage_t0lte,$(TARGET_PRODUCT)),)
+SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += device/samsung/smdk4412-qcom-common/selinux/modem-transport/public
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += device/samsung/smdk4412-qcom-common/selinux/modem-transport/private
+BOARD_VENDOR_SEPOLICY_DIRS += device/samsung/smdk4412-qcom-common/selinux/modem-transport/vendor
+endif
+
 # Radio
 BOARD_GLOBAL_CFLAGS += -DDISABLE_ASHMEM_TRACKING
 
