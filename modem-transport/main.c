@@ -262,8 +262,53 @@ static void format_generation(char *value, const struct usb_snapshot *runtime, i
              (uintmax_t)runtime->inode, (uintmax_t)listener);
 }
 
+#ifdef EXYNOS4_RILD_LAUNCHER
+static bool apn_mounts_ready(void) {
+    static const char *const mountpoints[] = {
+        "/data",
+        "/data/vendor/exynos4-apn/databases",
+        "/data/vendor/exynos4-apn/shared_prefs",
+    };
+    static const char *const sources[] = {
+        "/user_de/0/com.android.providers.telephony/databases",
+        "/user_de/0/com.android.providers.telephony/shared_prefs",
+    };
+    struct {
+        unsigned major, minor;
+        char root[PATH_MAX];
+    } mounts[3] = {0};
+    FILE *file = fopen("/proc/self/mountinfo", "re");
+    if (!file) return false;
+    char *line = NULL;
+    size_t capacity = 0;
+    while (getline(&line, &capacity, file) >= 0) {
+        unsigned major, minor;
+        char root[PATH_MAX], path[PATH_MAX];
+        if (sscanf(line, "%*u %*u %u:%u %4095s %4095s", &major, &minor, root, path) != 4)
+            continue;
+        for (size_t i = 0; i < sizeof(mountpoints) / sizeof(mountpoints[0]); ++i) {
+            if (strcmp(path, mountpoints[i])) continue;
+            mounts[i].major = major;
+            mounts[i].minor = minor;
+            strcpy(mounts[i].root, root);
+            break;
+        }
+    }
+    bool ready = !ferror(file) && !strcmp(mounts[0].root, "/");
+    free(line);
+    fclose(file);
+    for (size_t i = 0; ready && i < sizeof(sources) / sizeof(sources[0]); ++i) {
+        ready = mounts[i + 1].major == mounts[0].major &&
+                mounts[i + 1].minor == mounts[0].minor &&
+                !strcmp(mounts[i + 1].root, sources[i]);
+    }
+    return ready;
+}
+#endif
+
 int main(void) {
 #ifdef EXYNOS4_RILD_LAUNCHER
+    unsigned apn_retries = 0;
     for (;;) {
         struct usb_snapshot runtime = {0};
         const char *reason = NULL;
@@ -280,9 +325,16 @@ int main(void) {
                 sleep(1);
                 continue;
             }
+            if (!apn_mounts_ready()) {
+                if (apn_retries++ % 15 == 0)
+                    __android_log_print(ANDROID_LOG_WARN, MODEM_LOG_TAG,
+                                        "Waiting for both TelephonyProvider bind mounts");
+                sleep(1);
+                continue;
+            }
             char *const args[] = {MODEM_RILD_PATH, NULL};
             __android_log_print(ANDROID_LOG_INFO, MODEM_LOG_TAG,
-                                "Transport rechecked, starting rild");
+                                "Transport and APN bind mounts rechecked, starting rild");
             execv(args[0], args);
             __android_log_print(ANDROID_LOG_ERROR, MODEM_LOG_TAG,
                                 "Cannot execute rild: %s", strerror(errno));
