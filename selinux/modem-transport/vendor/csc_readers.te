@@ -1,0 +1,4 @@
+# Qualcomm GNSS uses both Samsung CSC properties; the RIL uses sales code.
+get_prop(hal_gnss_default, exynos4_csc_country_prop)
+get_prop(hal_gnss_default, exynos4_csc_sales_prop)
+get_prop(rild, exynos4_csc_sales_prop)
