@@ -65,3 +65,6 @@ PRODUCT_PROPERTY_OVERRIDES += \
 
 PRODUCT_PROPERTY_OVERRIDES += \
 	ro.ril.telephony.qan_resp_strings=6
+
+# The Qualcomm CSD call route uses narrowband SCO at 8 kHz.
+PRODUCT_VENDOR_PROPERTIES += bluetooth.hfp.wbs.supported=false
