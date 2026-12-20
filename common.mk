@@ -40,8 +40,8 @@ PRODUCT_COPY_FILES += \
     $(GPS_CONF):$(TARGET_COPY_OUT_VENDOR)/etc/gps.conf \
     $(LOCAL_PATH)/gps/etc/sap.conf:$(TARGET_COPY_OUT_VENDOR)/etc/sap.conf
 
-# N8020 mounts and prepares these paths in fstab and init.
-ifneq ($(TARGET_PRODUCT),lineage_n8020)
+# Devices with named mounts use shared QCKS staging.
+ifeq ($(filter lineage_n8020 lineage_n5120,$(TARGET_PRODUCT)),)
 PRODUCT_COPY_FILES += \
 	$(LOCAL_PATH)/qcks/qcks.sh:vendor/bin/qcks.sh \
 	$(LOCAL_PATH)/qcks/qcks.rc:vendor/etc/init/qcks.rc
@@ -53,8 +53,8 @@ PRODUCT_PACKAGES += \
     libnetutils.vendor \
     libsqlite.vendor
 
-ifeq ($(TARGET_PRODUCT),lineage_n8020)
-PRODUCT_PROPERTY_OVERRIDES += \
+ifneq ($(filter lineage_n5120 lineage_n8020,$(TARGET_PRODUCT)),)
+PRODUCT_SYSTEM_PROPERTIES += \
     ro.telephony.ril.config=fakeiccid,legacypollstate,pollcardonradioon,recoverradioonrilreconnect
 else
 PRODUCT_PROPERTY_OVERRIDES += \
@@ -62,7 +62,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
 endif
 
 # Legacy radio recovery for devices that still depend on it.
-ifneq ($(TARGET_PRODUCT),lineage_n8020)
+ifeq ($(filter lineage_n8020 lineage_n5120,$(TARGET_PRODUCT)),)
 PRODUCT_PACKAGES += radioreset.rc
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/radioreset/restart_rild.sh:vendor/bin/restart_rild.sh
@@ -75,3 +75,15 @@ PRODUCT_DEFAULT_PROPERTY_OVERRIDES += \
 
 # Vendor properties
 -include $(LOCAL_PATH)/vendor_prop.mk
+
+# Shared named-mount Qualcomm startup and DE APN gate.
+ifneq ($(filter lineage_n5120 lineage_n8020,$(TARGET_PRODUCT)),)
+PRODUCT_PACKAGES += \
+    exynos4-rild-gate \
+    exynos4-modem-observer \
+    android.hardware.radio@1.4-service.legacy
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/qcks/exynos4-qcks-services.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/exynos4-qcks-services.rc \
+    $(LOCAL_PATH)/qcks/exynos4-qcks-staging.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/hw/exynos4-qcks-staging.rc \
+    $(LOCAL_PATH)/ril-compat/exynos4-apn-staging.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/exynos4-apn-staging.rc
+endif

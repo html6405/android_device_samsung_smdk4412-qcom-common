@@ -1,0 +1,4 @@
+system_restricted_prop(exynos4_modem_ready_prop)
+system_restricted_prop(exynos4_modem_apn_staged_prop)
+system_restricted_prop(exynos4_csc_country_prop)
+system_restricted_prop(exynos4_csc_sales_prop)

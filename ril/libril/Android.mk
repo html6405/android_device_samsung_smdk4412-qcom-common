@@ -32,7 +32,7 @@ LOCAL_STATIC_LIBRARIES := \
 LOCAL_CFLAGS += -Wall -Wextra -Wno-unused-parameter -Werror
 LOCAL_CFLAGS += -DPB_FIELD_32BIT
 
-ifeq ($(TARGET_DEVICE),n8020)
+ifneq ($(filter n8020 n5120,$(TARGET_DEVICE)),)
 LOCAL_CFLAGS += -DN8020_WAIT_FOR_VENDOR_INIT
 # Keep Clang's diagnostic visible for legacy result and assertion variables.
 LOCAL_CFLAGS += -Wno-error=unused-but-set-variable

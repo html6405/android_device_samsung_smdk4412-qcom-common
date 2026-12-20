@@ -1,0 +1,20 @@
+# The shared APN staging action queues the bind preparation after boot.
+on post-fs-data
+    setprop sys.exynos4.modem.apn_staged false
+
+# Observe transport independently of the vendor RIL process.
+service vendor.exynos4_modem_observer /system_ext/bin/exynos4-modem-observer
+    class main
+    user radio
+    group radio
+    seclabel u:r:exynos4_modem_observer:s0
+    onrestart stop vendor.ril-daemon
+
+on property:sys.boot_completed=1 && property:sys.exynos4.modem.apn_staged=true && property:sys.exynos4.modem.transport_ready=true
+    start vendor.ril-daemon
+
+on property:sys.exynos4.modem.transport_ready=false
+    stop vendor.ril-daemon
+
+on property:sys.exynos4.modem.apn_staged=false
+    stop vendor.ril-daemon

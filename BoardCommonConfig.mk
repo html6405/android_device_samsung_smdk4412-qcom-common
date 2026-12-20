@@ -43,3 +43,16 @@ DEXPREOPT_USE_APEX_IMAGE := false
 
 # QMI policy shared by Qualcomm LTE variants.
 BOARD_VENDOR_SEPOLICY_DIRS += device/samsung/smdk4412-qcom-common/selinux/vendor
+
+# Shared named-mount LTE startup policy.
+ifneq ($(filter lineage_n5120 lineage_n8020,$(TARGET_PRODUCT)),)
+BOARD_VENDOR_SEPOLICY_DIRS += \
+    device/samsung/smdk4412-qcom-common/selinux/qcks-services/vendor \
+    device/samsung/smdk4412-qcom-common/selinux/qcks-staging/vendor \
+    device/samsung/smdk4412-qcom-common/selinux/modem-transport/vendor
+SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += device/samsung/smdk4412-qcom-common/selinux/modem-transport/public
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += \
+    device/samsung/smdk4412-qcom-common/selinux/modem-transport/private \
+    device/samsung/smdk4412-qcom-common/selinux/telephony-config/private \
+    device/samsung/smdk4412-qcom-common/selinux/private
+endif

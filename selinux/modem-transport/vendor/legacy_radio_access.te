@@ -1,0 +1,5 @@
+# QMUX reads the legacy ril.* diagnostic properties.
+get_prop(qmuxd, radio_prop)
+
+# The Samsung RIL probes the legacy data directory during initialization.
+allow rild system_data_file:dir getattr;

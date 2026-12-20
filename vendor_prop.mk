@@ -65,3 +65,9 @@ PRODUCT_PROPERTY_OVERRIDES += \
 
 PRODUCT_PROPERTY_OVERRIDES += \
 	ro.ril.telephony.qan_resp_strings=6
+# Qualcomm LTE modem and network defaults.
+PRODUCT_PROPERTY_OVERRIDES += \
+    vendor.rild.libpath=/vendor/lib/libsec-ril.so \
+    ro.telephony.default_network=9 \
+    telephony.lteOnGsmDevice=1 \
+    telephony.lteOnCdmaDevice=0

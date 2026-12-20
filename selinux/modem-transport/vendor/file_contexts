@@ -1,0 +1,4 @@
+/vendor/bin/hw/exynos4-rild-gate u:object_r:rild_exec:s0
+/data/vendor/exynos4-apn(/.*)?    u:object_r:exynos4_apn_mount_dir:s0
+/dev/socket/qmux_audio(/.*)?     u:object_r:exynos4_qmux_audio_socket:s0
+/dev/alarm                       u:object_r:exynos4_alarm_device:s0

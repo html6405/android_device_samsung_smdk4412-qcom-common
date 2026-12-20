@@ -1,0 +1,3 @@
+type exynos4_apn_mount_dir, file_type, data_file_type;
+allow init exynos4_apn_mount_dir:dir { create_dir_perms mounton };
+allow rild exynos4_apn_mount_dir:dir { getattr search };
